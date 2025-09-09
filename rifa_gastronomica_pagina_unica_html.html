@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rifa Gastronômica • Ajude os cães resgatados</title>
+  <style>
+    :root{
+      --bg:#0f1115; --panel:#151922; --muted:#98a2b3; --fg:#e6e9ef; --brand:#7c5cff; --ok:#10b981; --warn:#f59e0b; --danger:#ef4444;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#0f1115,#111827);color:var(--fg);font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+    .wrap{max-width:1100px;margin:24px auto;padding:16px}
+    .card{background:var(--panel);border:1px solid #22283a;border-radius:16px;padding:18px;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+    h1{margin:0 0 6px 0;font-size:28px;letter-spacing:.2px}
+    .muted{color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px}
+    .chip{position:relative;display:flex;align-items:center;justify-content:center;height:56px;border-radius:12px;border:1px solid #273149;cursor:pointer;user-select:none;font-weight:600;transition:.15s}
+    .chip:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.25)}
+    .chip[data-status="livre"]{background:#111827}
+    .chip[data-status="reservado"]{background:#332b12;border-color:#735a1a}
+    .chip[data-status="pago"]{background:#11291d;border-color:#1b4d37}
+    .chip[data-status="indisponivel"]{background:#1e1e1e;border-style:dashed;opacity:.65}
+    .chip small{position:absolute;bottom:6px;right:8px;color:#94a3b8;font-weight:500;opacity:.8}
+    .legend{display:flex;gap:12px;flex-wrap:wrap}
+    .legend .dot{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle}
+    .row{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+    .row > *{flex:1}
+    .btn{appearance:none;background:var(--brand);color:white;border:none;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer;box-shadow:0 8px 18px rgba(124,92,255,.35);transition:.15s;white-space:nowrap}
+    .btn:hover{filter:brightness(1.05);transform:translateY(-1px)}
+    .btn.secondary{background:#1f2937;box-shadow:none;border:1px solid #2b3447}
+    .pill{display:inline-flex;align-items:center;gap:8px;background:#111827;border:1px solid #2b3447;color:#e5e7eb;padding:10px 12px;border-radius:999px}
+    input, select{width:100%;background:#0f1420;color:#e5e7eb;border:1px solid #2b3447;border-radius:10px;padding:10px 12px}
+    label{font-size:12px;color:#9aa6b2;display:block;margin-bottom:6px}
+    .kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .kpi .card{padding:12px}
+    .kpi b{font-size:20px}
+    .admin{margin-top:14px}
+    .hide{display:none}
+    .divider{height:1px;background:#232a3a;margin:16px 0}
+    details{background:#0f1420;border:1px solid #273149;border-radius:12px;padding:10px 12px}
+    summary{cursor:pointer;font-weight:700}
+    .tag{font-size:12px;padding:4px 8px;border-radius:999px;background:#111827;border:1px solid #2b3447;color:#cbd5e1}
+    .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0b1220;border:1px solid #24314d;padding:10px 14px;border-radius:10px;box-shadow:0 10px 20px rgba(0,0,0,.3);z-index:50}
+    a{color:#c7b9ff}
+    @media (max-width:720px){.grid{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))} h1{font-size:24px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Cabeçalho -->
+    <div class="card" style="margin-bottom:12px">
+      <h1>Rifa Gastronômica</h1>
+      <div class="muted">Ajude a custear as despesas de cães resgatados 🐶💛</div>
+      <div style="margin-top:10px" class="legend">
+        <span><span class="dot" style="background:#111827;border:1px solid #273149"></span> Livre</span>
+        <span><span class="dot" style="background:#332b12;border:1px solid #735a1a"></span> Reservado</span>
+        <span><span class="dot" style="background:#11291d;border:1px solid #1b4d37"></span> Pago</span>
+        <span><span class="dot" style="background:#1e1e1e;border:1px dashed #2d2d2d"></span> Indisponível</span>
+      </div>
+    </div>
+
+    <!-- Config rápida / filtros -->
+    <div class="card" style="margin-bottom:12px">
+      <div class="row">
+        <div style="min-width:220px">
+          <label>Seu nome</label>
+          <input id="buyerName" placeholder="Digite seu nome para reservar" />
+        </div>
+        <div style="min-width:180px">
+          <label>Mostrar</label>
+          <select id="filter">
+            <option value="todos">Todos</option>
+            <option value="livre" selected>Apenas livres</option>
+            <option value="reservado">Reservados</option>
+            <option value="pago">Pagos</option>
+          </select>
+        </div>
+        <div style="min-width:180px">
+          <label>Pesquisar número</label>
+          <input id="search" type="number" min="1" placeholder="Ex.: 25" />
+        </div>
+        <div style="min-width:200px">
+          <label>WhatsApp (com DDI)</label>
+          <input id="wa" placeholder="55XXXXXXXXXXX" />
+        </div>
+        <div style="min-width:160px;align-self:flex-end">
+          <button class="btn" id="shareBtn">Gerar link de reserva</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="row">
+        <div class="pill"><span class="tag">Preço</span> R$ 10,00 por número • +1 número extra automático</div>
+        <div class="pill"><span class="tag">Pagamento</span> Pix (enviar comprovante no WhatsApp)</div>
+        <div class="pill"><span class="tag">Prazo</span> Reserva por 24h</div>
+      </div>
+    </div>
+
+    <!-- Números -->
+    <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <div><b>Números disponíveis</b><div class="muted" id="rangeText"></div></div>
+        <div style="text-align:right;min-width:260px">
+          <button class="btn secondary" id="limparSel">Limpar seleção</button>
+          <button class="btn" id="reservarBtn">Reservar selecionado</button>
+        </div>
+      </div>
+      <div id="grid" class="grid"></div>
+    </div>
+
+    <!-- Admin / gestor -->
+    <details class="admin card">
+      <summary>🔐 Modo gestor (marcar pago, exportar, etc.)</summary>
+      <div class="row" style="margin-top:10px">
+        <div style="min-width:180px"><label>PIN do gestor</label><input id="pin" type="password" placeholder="Definido no script" /></div>
+        <div style="min-width:160px;align-self:flex-end"><button class="btn" id="ativarGestor">Ativar gestor</button></div>
+        <div id="gestorOn" class="pill hide">Gestor ativo</div>
+      </div>
+      <div id="gestorTools" class="hide">
+        <div class="divider"></div>
+        <div class="row">
+          <div><button class="btn secondary" id="marcarPago">Marcar selecionado como Pago</button></div>
+          <div><button class="btn secondary" id="cancelarReserva">Cancelar reserva (liberar)</button></div>
+          <div><button class="btn secondary" id="indisponibilizar">Marcar como Indisponível</button></div>
+        </div>
+        <div class="divider"></div>
+        <div class="row">
+          <div><button class="btn" id="exportar">Exportar .json</button></div>
+          <div>
+            <label>Importar .json</label>
+            <input type="file" id="importar" accept="application/json" />
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <div class="kpi" style="margin-top:12px">
+      <div class="card"><div class="muted">Arrecadação estimada (livres + reservados + pagos)</div><b id="kpiEstimada">R$ 0,00</b></div>
+      <div class="card"><div class="muted">Confirmado (pagos)</div><b id="kpiPago">R$ 0,00</b></div>
+    </div>
+
+    <p class="muted" style="margin-top:10px">Prêmios: vouchers de R$ 150,00 (Casa Serafim, Rensga Café, Pizza XXXX, Comercial Uto e Doçuras da Kay). Caso o sorteado não queira o voucher, recebe o prêmio em dinheiro. Sorteio pelo Sorteador Online.</p>
+  </div>
+
+  <div id="toast" class="toast hide"></div>
+
+  <script>
+    // =============================
+    // CONFIGURAÇÕES (edite aqui)
+    // =============================
+    const CONFIG = {
+      TOTAL_NUMBERS: 2000,           // quantidade de números
+      START_FROM: 1,                 // número inicial
+      PRICE: 10.00,                  // preço por número
+      EXTRA_OFFSET: 1000,            // regra do número extra (N + offset)
+      RESERVE_HOURS: 24,             // reserva por 24h
+      MANAGER_PIN: "1234",          // PIN para ativar modo gestor
+      WHATSAPP: "55XXXXXXXXXXX"     // número padrão, pode trocar na UI
+    };
+
+    // =============================
+    // ESTADO / PERSISTÊNCIA
+    // =============================
+    const STORAGE_KEY = "rifa_gastronomica_v1";
+    let state = { buyers: {}, // {numero: {status, name, until, extraOf}}
+                  selection: new Set(),
+                  ts: Date.now()
+                };
+
+    function load(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        try{ state = JSON.parse(raw); state.selection = new Set(state.selection||[]); }
+        catch{ /* ignore */ }
+      }
+    }
+    function save(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        buyers: state.buyers,
+        selection: Array.from(state.selection),
+        ts: Date.now()
+      }));
+    }
+
+    // Expira reservas vencidas
+    function expireOld(){
+      const now = Date.now();
+      let changed = false;
+      for(const [num, info] of Object.entries(state.buyers)){
+        if(info.status === 'reservado' && info.until && now > info.until){
+          delete state.buyers[num];
+          changed = true;
+        }
+      }
+      if(changed) save();
+    }
+
+    // =============================
+    // HELPERS
+    // =============================
+    const gridEl = document.getElementById('grid');
+    const filterEl = document.getElementById('filter');
+    const searchEl = document.getElementById('search');
+    const buyerNameEl = document.getElementById('buyerName');
+    const waEl = document.getElementById('wa');
+    const reservarBtn = document.getElementById('reservarBtn');
+    const limparSelBtn = document.getElementById('limparSel');
+    const shareBtn = document.getElementById('shareBtn');
+    const rangeText = document.getElementById('rangeText');
+
+    const pinEl = document.getElementById('pin');
+    const ativarGestorBtn = document.getElementById('ativarGestor');
+    const gestorOn = document.getElementById('gestorOn');
+    const gestorTools = document.getElementById('gestorTools');
+    const marcarPagoBtn = document.getElementById('marcarPago');
+    const cancelarReservaBtn = document.getElementById('cancelarReserva');
+    const indisponibilizarBtn = document.getElementById('indisponibilizar');
+
+    const exportarBtn = document.getElementById('exportar');
+    const importarInput = document.getElementById('importar');
+
+    const kpiEstimada = document.getElementById('kpiEstimada');
+    const kpiPago = document.getElementById('kpiPago');
+
+    const toast = document.getElementById('toast');
+
+    function showToast(msg){ toast.textContent = msg; toast.classList.remove('hide'); setTimeout(()=>toast.classList.add('hide'), 2200); }
+
+    function fmtCurrency(v){ return v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'}); }
+
+    function numberStatus(n){
+      const info = state.buyers[n];
+      if(!info) return 'livre';
+      return info.status || 'livre';
+    }
+
+    function isAvailable(n){ return numberStatus(n) === 'livre'; }
+
+    function computeExtra(base){
+      let extra = base + CONFIG.EXTRA_OFFSET;
+      // Se sair do range, procura o próximo livre
+      if(extra > CONFIG.TOTAL_NUMBERS){
+        for(let i=CONFIG.START_FROM;i<CONFIG.START_FROM+CONFIG.TOTAL_NUMBERS;i++){
+          const candidate = ((base + i - CONFIG.START_FROM) % CONFIG.TOTAL_NUMBERS) + CONFIG.START_FROM;
+          if(candidate !== base && isAvailable(candidate)) return candidate;
+        }
+        return null; // sem extra possível
+      }
+      if(!isAvailable(extra)){
+        // tenta achar o próximo livre acima
+        for(let j=extra+1;j<=CONFIG.TOTAL_NUMBERS;j++) if(isAvailable(j)) return j;
+        for(let j=CONFIG.START_FROM;j<base;j++) if(isAvailable(j)) return j;
+        return null;
+      }
+      return extra;
+    }
+
+    function buildGrid(){
+      gridEl.innerHTML = '';
+      rangeText.textContent = `Nº ${CONFIG.START_FROM} a ${CONFIG.TOTAL_NUMBERS}`;
+      const q = Number(searchEl.value||'');
+      for(let n=CONFIG.START_FROM; n<=CONFIG.TOTAL_NUMBERS; n++){
+        const st = numberStatus(n);
+        if(filterEl.value !== 'todos' && st !== filterEl.value) continue;
+        if(q && n !== q) continue;
+        const el = document.createElement('button');
+        el.className = 'chip';
+        el.dataset.status = st;
+        el.textContent = n;
+        if(state.selection.has(n)) el.style.outline = '2px solid var(--brand)';
+        const info = state.buyers[n];
+        if(info && info.name){
+          const sm = document.createElement('small');
+          sm.textContent = (info.status==='pago'?'Pago por ':'Res. por ') + (info.name.split(' ')[0]||'');
+          el.appendChild(sm);
+        }
+        el.addEventListener('click', ()=>{
+          // seleção só em livres
+          if(numberStatus(n) !== 'livre' && !gestorMode) return;
+          if(state.selection.has(n)) state.selection.delete(n); else { state.selection.clear(); state.selection.add(n); }
+          save(); buildGrid();
+        });
+        gridEl.appendChild(el);
+      }
+      updateKpis();
+    }
+
+    function updateKpis(){
+      let totalVendavel = 0; let totalPago = 0;
+      for(let n=CONFIG.START_FROM; n<=CONFIG.TOTAL_NUMBERS; n++){
+        const st = numberStatus(n);
+        if(st !== 'indisponivel'){ totalVendavel += CONFIG.PRICE; }
+        if(st === 'pago'){ totalPago += CONFIG.PRICE; }
+      }
+      kpiEstimada.textContent = fmtCurrency(totalVendavel);
+      kpiPago.textContent = fmtCurrency(totalPago);
+    }
+
+    function reserveSelected(){
+      const name = (buyerNameEl.value||'').trim();
+      if(!name){ showToast('Informe seu nome.'); return; }
+      const wa = (waEl.value||CONFIG.WHATSAPP).trim();
+      if(!wa){ showToast('Informe um WhatsApp válido.'); return; }
+      const sel = Array.from(state.selection);
+      if(sel.length !== 1){ showToast('Selecione 1 número livre.'); return; }
+      const base = sel[0];
+      if(!isAvailable(base)){ showToast('Número não está livre.'); return; }
+      const extra = computeExtra(base);
+      const until = Date.now() + CONFIG.RESERVE_HOURS*60*60*1000;
+      // salva reserva base
+      state.buyers[base] = { status:'reservado', name, until, extraOf:null };
+      if(extra){ state.buyers[extra] = { status:'reservado', name, until, extraOf:base }; }
+      save(); buildGrid();
+
+      const msg = encodeURIComponent(`Olá! Quero reservar números na Rifa Gastronômica.\nNome: ${name}\nNúmeros: ${base}${extra?` e ${extra}`:''}\nValor: ${fmtCurrency(CONFIG.PRICE)} (recebo +1 número extra)\nEnvio comprovante por aqui. Obrigado!`);
+      const url = `https://wa.me/${wa}?text=${msg}`;
+      window.open(url, '_blank');
+    }
+
+    function generateShare(){
+      const name = (buyerNameEl.value||'').trim() || 'Participante';
+      const sel = Array.from(state.selection);
+      const base = sel[0] || '';
+      const params = new URLSearchParams({ name, base: String(base) });
+      const link = location.origin + location.pathname + '?' + params.toString();
+      navigator.clipboard.writeText(link).then(()=>showToast('Link copiado! Cole para compartilhar.'));
+    }
+
+    function clearSelection(){ state.selection.clear(); save(); buildGrid(); }
+
+    // =============================
+    // ADMIN / GESTOR
+    // =============================
+    let gestorMode = false;
+    function toggleGestor(){
+      if(pinEl.value === CONFIG.MANAGER_PIN){
+        gestorMode = true; gestorOn.classList.remove('hide'); gestorTools.classList.remove('hide'); showToast('Gestor ativo.');
+      } else { showToast('PIN incorreto.'); }
+    }
+
+    function setStatusSelected(status){
+      const sel = Array.from(state.selection);
+      if(sel.length===0){ showToast('Selecione pelo menos 1 número.'); return; }
+      sel.forEach(n=>{
+        if(status==='livre') delete state.buyers[n];
+        else state.buyers[n] = { ...(state.buyers[n]||{}), status, until:null };
+      });
+      save(); buildGrid();
+    }
+
+    // Export / Import
+    function exportData(){
+      const blob = new Blob([JSON.stringify(state)], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'rifa_gastronomica.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+    function importData(file){
+      const reader = new FileReader();
+      reader.onload = () => { try{ const obj = JSON.parse(reader.result); if(obj && obj.buyers){ state = obj; state.selection = new Set(obj.selection||[]); save(); buildGrid(); showToast('Importado com sucesso.'); } }catch{ showToast('Arquivo inválido.'); } };
+      reader.readAsText(file);
+    }
+
+    // =============================
+    // INIT
+    // =============================
+    function applyQuery(){
+      const p = new URLSearchParams(location.search);
+      const name = p.get('name'); const base = Number(p.get('base')); if(name) buyerNameEl.value = name; if(base) { state.selection = new Set([base]); }
+    }
+
+    function init(){
+      load(); expireOld();
+      waEl.value = CONFIG.WHATSAPP;
+      buildGrid(); applyQuery();
+      filterEl.addEventListener('change', buildGrid);
+      searchEl.addEventListener('input', buildGrid);
+      reservarBtn.addEventListener('click', reserveSelected);
+      limparSelBtn.addEventListener('click', clearSelection);
+      shareBtn.addEventListener('click', generateShare);
+
+      ativarGestorBtn.addEventListener('click', toggleGestor);
+      marcarPagoBtn.addEventListener('click', ()=>setStatusSelected('pago'));
+      cancelarReservaBtn.addEventListener('click', ()=>setStatusSelected('livre'));
+      indisponibilizarBtn.addEventListener('click', ()=>setStatusSelected('indisponivel'));
+      exportarBtn.addEventListener('click', exportData);
+      importarInput.addEventListener('change', (e)=> e.target.files[0] && importData(e.target.files[0]));
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
